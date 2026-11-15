@@ -4,7 +4,8 @@
   "description": "WhatsApp",
   "main": "main.js",
   "scripts": {
-    "start": "node ."
+    "start": "node .",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -20,7 +21,7 @@
     "date-fns": "^4.1.0",
     "express": "^5.1.0",
     "qrcode-terminal": "^0.12.0",
-    "whatsapp-web.js": "^1.34.1"
+    "whatsapp-web.js": "^1.34.8"
   },
   "allowScripts": {
     "puppeteer@24.38.0": true

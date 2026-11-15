@@ -105,14 +105,18 @@ app.get("/send-cozy-monday-poll", async (req, res) => {
       new Poll(`🔴⚫ Cozy Monday (vanaf 18u)`, [
         "Ik zal er voor 19u zijn",
         "Ik zal er ten laatste om 20u zijn",
-      ])
+      ]),
+      { waitUntilMsgSent: true }
     );
 
     console.log("Cozy Monday poll sent");
 
     // https://www.calculator.net/time-duration-calculator.html?today=12%2F06%2F2025&starthour2=10&startmin2=00&startsec2=0&startunit2=a&ageat=12%2F07%2F2025&endhour2=10&endmin2=00&endsec2=0&endunit2=p&ctype=2&x=Calculate#twodates
     const pinDurationInSeconds = 129600;
-    await message.pin(pinDurationInSeconds);
+    const pinned = await message.pin(pinDurationInSeconds);
+    if (!pinned) {
+      throw new Error(`Cozy Monday poll ${message.id.id} was sent, but WhatsApp did not pin it`);
+    }
 
     console.log("Cozy Monday poll pinned");
 
@@ -140,14 +144,18 @@ app.get("/send-cozy-zunday-poll", async (req, res) => {
       new Poll(`🔴⚫ Cozy Zunday (vanaf 17u)`, [
         "Ik zal er voor 18u zijn",
         "Ik zal er ten laatste om 19u zijn",
-      ])
+      ]),
+      { waitUntilMsgSent: true }
     );
 
     console.log("Cozy Zunday poll sent");
 
     // https://www.calculator.net/time-duration-calculator.html?today=12%2F06%2F2025&starthour2=10&startmin2=00&startsec2=0&startunit2=a&ageat=12%2F07%2F2025&endhour2=10&endmin2=00&endsec2=0&endunit2=p&ctype=2&x=Calculate#twodates
     const pinDurationInSeconds = 129600;
-    await message.pin(pinDurationInSeconds);
+    const pinned = await message.pin(pinDurationInSeconds);
+    if (!pinned) {
+      throw new Error(`Cozy Zunday poll ${message.id.id} was sent, but WhatsApp did not pin it`);
+    }
 
     console.log("Cozy Zunday poll pinned");
 
