@@ -7,6 +7,7 @@ const API_KEY = process.env.API_KEY ?? "secret";
 const COZY_POLL_CHAT_ID = process.env.COZY_POLL_CHAT_ID ?? "32499765192@c.us"; // 32479315864-1501838622@g.us
 
 const app = express();
+const pinPoll = require("./pin-poll");
 app.use(express.json());
 
 app.use((req, res, next) => {
@@ -32,10 +33,17 @@ const whatsApp = new Client({
   },
 });
 
-let isReady = false;
+const isReady = require("./readiness")(whatsApp, async (error) => {
+  console.error("WhatsApp browser failed two checks. Restarting:", error.message);
+  setTimeout(() => process.exit(1), 5000);
+  try {
+    await whatsApp.destroy();
+  } finally {
+    process.exit(1);
+  }
+});
 
 whatsApp.once("ready", async () => {
-  isReady = true;
   console.log("WhatsApp is ready");
 
   // const message = await whatsApp.sendMessage(
@@ -82,19 +90,18 @@ whatsApp.on("qr", (qr) => {
 });
 
 whatsApp.on("disconnected", (reason) => {
-  isReady = false;
   console.warn("WhatsApp disconnected:", reason);
 });
 
 whatsApp.initialize();
 
-app.get("/", (req, res) => {
-  res.json({ ready: isReady });
+app.get("/", async (req, res) => {
+  res.json({ ready: await isReady() });
 });
 
 app.get("/send-cozy-monday-poll", async (req, res) => {
   try {
-    if (!isReady) {
+    if (!(await isReady())) {
       return res
         .status(503)
         .json({ error: "WhatsApp client not ready yet. Scan the QR and wait for 'ready'." });
@@ -113,7 +120,7 @@ app.get("/send-cozy-monday-poll", async (req, res) => {
 
     // https://www.calculator.net/time-duration-calculator.html?today=12%2F06%2F2025&starthour2=10&startmin2=00&startsec2=0&startunit2=a&ageat=12%2F07%2F2025&endhour2=10&endmin2=00&endsec2=0&endunit2=p&ctype=2&x=Calculate#twodates
     const pinDurationInSeconds = 129600;
-    const pinned = await message.pin(pinDurationInSeconds);
+    const pinned = await pinPoll(message, pinDurationInSeconds);
     if (!pinned) {
       throw new Error(`Cozy Monday poll ${message.id.id} was sent, but WhatsApp did not pin it`);
     }
@@ -133,7 +140,7 @@ app.get("/send-cozy-monday-poll", async (req, res) => {
 
 app.get("/send-cozy-zunday-poll", async (req, res) => {
   try {
-    if (!isReady) {
+    if (!(await isReady())) {
       return res
         .status(503)
         .json({ error: "WhatsApp client not ready yet. Scan the QR and wait for 'ready'." });
@@ -152,7 +159,7 @@ app.get("/send-cozy-zunday-poll", async (req, res) => {
 
     // https://www.calculator.net/time-duration-calculator.html?today=12%2F06%2F2025&starthour2=10&startmin2=00&startsec2=0&startunit2=a&ageat=12%2F07%2F2025&endhour2=10&endmin2=00&endsec2=0&endunit2=p&ctype=2&x=Calculate#twodates
     const pinDurationInSeconds = 129600;
-    const pinned = await message.pin(pinDurationInSeconds);
+    const pinned = await pinPoll(message, pinDurationInSeconds);
     if (!pinned) {
       throw new Error(`Cozy Zunday poll ${message.id.id} was sent, but WhatsApp did not pin it`);
     }
