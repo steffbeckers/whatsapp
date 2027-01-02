@@ -51,7 +51,10 @@ async function startApp(t, { pinResult = true, pinError, ready = true, state = "
           return vm.runInNewContext(`(${action})(...args)`, {
             args,
             window: {
+              WWebJS: { getChat() {}, sendMessage() {} },
               require(name) {
+                if (name === "WAWebBackendEventBus") return { BackendEventBus: { socketState: state } };
+                if (name === "WAWebSocketModel") return { Socket: { hasSynced: true } };
                 if (name === "WAWebCollections") return { Msg: { get: (id) => ({ id }) } };
                 if (name === "WAWebPinMsgConstants") return constants;
                 if (name === "WAWebSendPinMessageAction") return {
@@ -69,8 +72,7 @@ async function startApp(t, { pinResult = true, pinError, ready = true, state = "
         },
       };
     }
-    initialize() {}
-    async getState() { return state; }
+    async initialize() {}
     async sendMessage(chatId, poll, options) {
       sends.push({ chatId, poll, options });
       return new Message(this, {

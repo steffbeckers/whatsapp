@@ -25,23 +25,27 @@ app.use((req, res, next) => {
 });
 
 const whatsApp = new Client({
+  authTimeoutMs: 180000,
   authStrategy: new LocalAuth({
     dataPath: "./.browser_cache",
   }),
   puppeteer: {
+    timeout: 180000,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   },
 });
 
-const isReady = require("./readiness")(whatsApp, async (error) => {
-  console.error("WhatsApp browser failed two checks. Restarting:", error.message);
-  setTimeout(() => process.exit(1), 5000);
+async function restart(error) {
+  console.error("Restarting WhatsApp:", error.message ?? error);
+  setTimeout(() => process.exit(1), 15000);
   try {
     await whatsApp.destroy();
   } finally {
     process.exit(1);
   }
-});
+}
+
+const isReady = require("./readiness")(whatsApp, restart);
 
 whatsApp.once("ready", async () => {
   console.log("WhatsApp is ready");
@@ -93,7 +97,10 @@ whatsApp.on("disconnected", (reason) => {
   console.warn("WhatsApp disconnected:", reason);
 });
 
-whatsApp.initialize();
+whatsApp.initialize().catch((error) => {
+  console.error("WhatsApp initialization failed. Retrying in one minute:", error);
+  setTimeout(() => restart(error), 60000);
+});
 
 app.get("/", async (req, res) => {
   res.json({ ready: await isReady() });
@@ -104,7 +111,7 @@ app.get("/send-cozy-monday-poll", async (req, res) => {
     if (!(await isReady())) {
       return res
         .status(503)
-        .json({ error: "WhatsApp client not ready yet. Scan the QR and wait for 'ready'." });
+        .json({ error: "WhatsApp is not connected and synchronized yet." });
     }
 
     const message = await whatsApp.sendMessage(
@@ -143,7 +150,7 @@ app.get("/send-cozy-zunday-poll", async (req, res) => {
     if (!(await isReady())) {
       return res
         .status(503)
-        .json({ error: "WhatsApp client not ready yet. Scan the QR and wait for 'ready'." });
+        .json({ error: "WhatsApp is not connected and synchronized yet." });
     }
 
     const message = await whatsApp.sendMessage(
